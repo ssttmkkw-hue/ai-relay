@@ -4,12 +4,12 @@ import { uid } from './utils.js'
 
 const KEY = 'ai-relay:v1'
 
-const initial = () => ({ messages: seedMessages(), posts: seedPosts() })
+const initial = () => ({ messages: seedMessages(), posts: seedPosts(), relations: {} })
 
 function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY))
-    if (saved && Array.isArray(saved.messages) && Array.isArray(saved.posts)) return saved
+    if (saved && Array.isArray(saved.messages) && Array.isArray(saved.posts)) return { relations: {}, ...saved }
   } catch {
     // 没有存档或存档损坏，用默认数据
   }
@@ -41,6 +41,12 @@ function reducer(state, action) {
       }))
     case 'comment':
       return updatePost(state, action.postId, (p) => ({ ...p, comments: [...p.comments, action.comment] }))
+    case 'bond': {
+      // 亲密度：from 对 to 的好感，互动一次涨一点
+      const row = state.relations[action.from] ?? {}
+      const next = { ...row, [action.to]: (row[action.to] ?? 0) + action.delta }
+      return { ...state, relations: { ...state.relations, [action.from]: next } }
+    }
     case 'clearChat':
       return {
         ...state,

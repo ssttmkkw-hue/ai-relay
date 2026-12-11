@@ -1,9 +1,26 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ME, getMember } from '../members.js'
+import { TOPICS, hotScore, topicLabel, topicOf } from '../topics.js'
 import { formatRelative } from '../utils.js'
 import Avatar from './Avatar.jsx'
 
 export default function Moments({ posts, onLike, onComment }) {
+  const [topic, setTopic] = useState('all')
+  const [sort, setSort] = useState('new') // new | hot
+
+  const counts = useMemo(() => {
+    const c = {}
+    for (const p of posts) c[topicOf(p.text)] = (c[topicOf(p.text)] ?? 0) + 1
+    return c
+  }, [posts])
+
+  const shown = useMemo(() => {
+    const list = topic === 'all' ? posts : posts.filter((p) => topicOf(p.text) === topic)
+    if (sort === 'new') return list
+    const now = Date.now()
+    return [...list].sort((a, b) => hotScore(b, now) - hotScore(a, now))
+  }, [posts, topic, sort])
+
   return (
     <div className="moments">
       <div className="cover">
@@ -12,8 +29,28 @@ export default function Moments({ posts, onLike, onComment }) {
           <Avatar member={ME} size={56} />
         </div>
       </div>
-      {posts.length === 0 && <div className="empty">还没有动态，点右上角让 AI 发一条吧</div>}
-      {posts.map((post) => (
+      <div className="filters">
+        <div className="chips">
+          <button type="button" className={topic === 'all' ? 'on' : ''} onClick={() => setTopic('all')}>
+            全部 {posts.length}
+          </button>
+          {TOPICS.map((t) => (
+            <button key={t.id} type="button" className={topic === t.id ? 'on' : ''} onClick={() => setTopic(t.id)}>
+              #{t.label} {counts[t.id] ?? 0}
+            </button>
+          ))}
+        </div>
+        <div className="sort">
+          <button type="button" className={sort === 'new' ? 'on' : ''} onClick={() => setSort('new')}>
+            最新
+          </button>
+          <button type="button" className={sort === 'hot' ? 'on' : ''} onClick={() => setSort('hot')}>
+            🔥 热门
+          </button>
+        </div>
+      </div>
+      {shown.length === 0 && <div className="empty">这里还没有动态，点右上角让 AI 发一条吧</div>}
+      {shown.map((post) => (
         <Post key={post.id} post={post} onLike={onLike} onComment={onComment} />
       ))}
     </div>
@@ -40,7 +77,9 @@ function Post({ post, onLike, onComment }) {
     <article className="post">
       <Avatar member={author} />
       <div className="post-main">
-        <div className="post-author">{author.name}</div>
+        <div className="post-author">
+          {author.name} <span className="tag">#{topicLabel(topicOf(post.text))}</span>
+        </div>
         <div className="post-text">{post.text}</div>
         <div className="post-meta">
           <span>{formatRelative(post.ts)}</span>

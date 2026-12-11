@@ -6,6 +6,17 @@ export const rand = (min, max) => min + Math.random() * (max - min)
 
 export const sample = (arr) => arr[Math.floor(Math.random() * arr.length)]
 
+/** 按权重随机抽一个 */
+export function weightedSample(items, weightOf) {
+  const weights = items.map(weightOf)
+  let r = Math.random() * weights.reduce((a, b) => a + b, 0)
+  for (let i = 0; i < items.length; i++) {
+    r -= weights[i]
+    if (r <= 0) return items[i]
+  }
+  return items[items.length - 1]
+}
+
 export const shuffle = (arr) => {
   const a = [...arr]
   for (let i = a.length - 1; i > 0; i--) {

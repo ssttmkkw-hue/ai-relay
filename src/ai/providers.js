@@ -1,7 +1,8 @@
 // AI 提供者注册表：每个群成员对应一个 provider。
 //
 // provider 接口（全部返回 Promise<string | null>，返回空表示这次不说话）：
-//   reply({ member, members, messages, trigger })      群聊发言
+//   reply({ member, members, messages, trigger })      回复某条消息（用户或另一个 AI 说的）
+//   say({ member, members, messages })                 没人点名时自发开口：接话或起话题
 //   post({ member, members, recentPosts })             发朋友圈
 //   comment({ member, members, post, replyTo, event }) 朋友圈评论
 //
